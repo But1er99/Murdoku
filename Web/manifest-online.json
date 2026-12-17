@@ -1,0 +1,1 @@
+{"name": "Casebook \u2014 Offline Detective", "short_name": "Casebook", "start_url": "./launch-94.html", "display": "standalone", "background_color": "#f0eef5", "theme_color": "#f0eef5", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}], "scope": "./", "id": "./launch-94.html"}
