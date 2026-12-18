@@ -82,14 +82,14 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           gradle --no-daemon --stacktrace assembleRelease
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release.apk ../dist/Casebook-v16.5.apk
+          cp app/build/outputs/apk/release/app-release.apk ../dist/Casebook-v16.7.apk
           ls -lh ../dist
 
       - name: Upload APK
         uses: actions/upload-artifact@v5
         with:
-          name: Casebook-v16.5-android
-          path: dist/Casebook-v16.5.apk
+          name: Casebook-v16.7-android
+          path: dist/Casebook-v16.7.apk
           if-no-files-found: error
 
       - name: Publish APK as a release (easy download on the phone)
@@ -97,10 +97,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          TAG=android-v16.5
+          TAG=android-v16.7
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/Casebook-v16.5.apk --clobber
+            gh release upload "$TAG" dist/Casebook-v16.7.apk --clobber
           else
-            gh release create "$TAG" dist/Casebook-v16.5.apk --title "Casebook 16.5 for Android" \
-              --notes "Open this page on your Android phone, tap Casebook-v16.5.apk, then open the download to install."
+            gh release create "$TAG" dist/Casebook-v16.7.apk --title "Casebook 16.7 for Android" \
+              --notes "Open this page on your Android phone, tap Casebook-v16.7.apk, then open the download to install."
           fi

@@ -20,8 +20,8 @@ jobs:
             unzip -p "Casebook-v10-Part-${i}.zip" "chunk-${i}.bin" >> CasebookKit.zip
           done
           echo "a390c8513c7729f785af30461871146e4b9531c9b490a91d288c8135dffcc39c  CasebookKit.zip" | shasum -a 256 -c -
-          echo "f33467e867d905aee823a5c69025b1f3cf56294294ab0a4ace4d414d15ee727a  Casebook-v16-Part-1.zip" | shasum -a 256 -c -
-          echo "bdadd536ddb96fae5d282fa42a5e5bfe031ef24d8815d1d9866bfd9b2b9c3311  Casebook-v16-Part-2.zip" | shasum -a 256 -c -
+          echo "9bab19eed6d6c790c1cf27164ac58ef332b8c84f9f0491da78f82757d6a61462  Casebook-v16-Part-1.zip" | shasum -a 256 -c -
+          echo "82ed25115eac4819df68867cf41ba9d5eac190c622ae767bf8eb48a1d9889981  Casebook-v16-Part-2.zip" | shasum -a 256 -c -
           mkdir ios-build v16
           unzip -q CasebookKit.zip -d ios-build
           unzip -q Casebook-v16-Part-1.zip -d v16
@@ -36,7 +36,7 @@ jobs:
           p=Path("ios-build/prepare-web.sh")
           p.write_text(p.read_text() + "\nunzip -oq WebUpdate.zip -d Casebook/Web\ntest -f Casebook/Web/volumes.js\n")
           p=Path("ios-build/Casebook.xcodeproj/project.pbxproj")
-          p.write_text(p.read_text().replace("MARKETING_VERSION = 10.0","MARKETING_VERSION = 16.5").replace("CURRENT_PROJECT_VERSION = 100","CURRENT_PROJECT_VERSION = 165"))
+          p.write_text(p.read_text().replace("MARKETING_VERSION = 10.0","MARKETING_VERSION = 16.7").replace("CURRENT_PROJECT_VERSION = 100","CURRENT_PROJECT_VERSION = 167"))
           p=Path("ios-build/build-ipa.sh")
           p.write_text(p.read_text().replace("Casebook-v10-unsigned","Casebook-v16-unsigned"))
           PY
