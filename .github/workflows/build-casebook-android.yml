@@ -1,0 +1,75 @@
+name: Build Casebook Android APK
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reassemble the app files and apply the v16 update
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in 1 2 3; do
+            unzip -p "Casebook-v10-Part-${i}.zip" "chunk-${i}.bin" >> CasebookKit.zip
+          done
+          echo "a390c8513c7729f785af30461871146e4b9531c9b490a91d288c8135dffcc39c  CasebookKit.zip" | sha256sum -c -
+          echo "823dcfff426a2032f3bbc41e48d883b55bd7d4be5501c719fe9d710bcd8c5265  Casebook-v16-Part-1.zip" | sha256sum -c -
+          echo "840ac559a23c17f9c5b137e67371d0d4e911ac34abc67d77c3c6d633109c8353  Casebook-v16-Part-2.zip" | sha256sum -c -
+          mkdir kit v16 android-build
+          unzip -q CasebookKit.zip -d kit
+          unzip -q Casebook-v16-Part-1.zip -d v16
+          unzip -q Casebook-v16-Part-2.zip -d v16
+          rm -rf v16/native v16/Development
+          unzip -q Casebook-Android-Project.zip -d android-build
+          WEB=android-build/app/src/main/assets/web
+          mkdir -p "$WEB"
+          unzip -oq kit/Web.zip -d "$WEB"
+          cp -R v16/. "$WEB"/
+          test -f "$WEB/index.html"
+          test -f "$WEB/originals/cases.js"
+          test -f "$WEB/i18n-de.js"
+          du -sh "$WEB"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build APK
+        working-directory: android-build
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          gradle --no-daemon assembleRelease
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/Casebook-v16.4.apk
+          ls -lh ../dist
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Casebook-v16.4-android
+          path: dist/Casebook-v16.4.apk
+          if-no-files-found: error
+
+      - name: Publish APK as a release (easy download on the phone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=android-v16.4
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/Casebook-v16.4.apk --clobber
+          else
+            gh release create "$TAG" dist/Casebook-v16.4.apk --title "Casebook 16.4 for Android" \
+              --notes "Open this page on your Android phone, tap Casebook-v16.4.apk, then open the download to install."
+          fi
