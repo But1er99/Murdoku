@@ -1,0 +1,63 @@
+name: Build Casebook v17 iPhone app
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reassemble original source and apply the v17 update
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in 1 2 3; do
+            unzip -p "Casebook-v10-Part-${i}.zip" "chunk-${i}.bin" >> CasebookKit.zip
+          done
+          echo "a390c8513c7729f785af30461871146e4b9531c9b490a91d288c8135dffcc39c  CasebookKit.zip" | shasum -a 256 -c -
+          echo "2c5e1c87afea75355dbdd962a9e7a9158dc5533430540627ae9177714bbf3499  Casebook-v17-Part-1.zip" | shasum -a 256 -c -
+          echo "b9bb9e18e72ebe2192fe6432c49f36300e4f10a2bcb57924e3d646b11016b3b4  Casebook-v17-Part-2.zip" | shasum -a 256 -c -
+          echo "07e6054fe86187ed1df22206b35d8411d4005c5d0434be064ec2c8859ff664d9  Casebook-v17-Part-3.zip" | shasum -a 256 -c -
+          echo "482e90abb0216874ac735c9ea7262ef64571c10b24cff2554e4820a85d01abe8  Casebook-v17-Part-4.zip" | shasum -a 256 -c -
+          mkdir ios-build v16
+          unzip -q CasebookKit.zip -d ios-build
+          for i in 1 2 3 4; do unzip -oq "Casebook-v17-Part-${i}.zip" -d v16; done
+          # Native shell: keep the v10 file as a fallback, install the v16 one.
+          cp ios-build/Casebook/AppDelegate.swift ios-build/AppDelegate.v10.swift
+          cp v16/native/AppDelegate.swift ios-build/Casebook/AppDelegate.swift
+          rm -rf v16/native v16/Development
+          (cd v16 && zip -qr ../ios-build/WebUpdate.zip .)
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("ios-build/prepare-web.sh")
+          p.write_text(p.read_text() + "\nunzip -oq WebUpdate.zip -d Casebook/Web\ntest -f Casebook/Web/volumes.js\n")
+          p=Path("ios-build/Casebook.xcodeproj/project.pbxproj")
+          p.write_text(p.read_text().replace("MARKETING_VERSION = 10.0","MARKETING_VERSION = 17.0").replace("CURRENT_PROJECT_VERSION = 100","CURRENT_PROJECT_VERSION = 170"))
+          p=Path("ios-build/build-ipa.sh")
+          p.write_text(p.read_text().replace("Casebook-v10-unsigned","Casebook-v17-unsigned"))
+          PY
+
+      - name: Build unsigned iOS app
+        working-directory: ios-build
+        shell: bash
+        run: |
+          set -uo pipefail
+          if ! bash build-ipa.sh; then
+            echo "::warning::The v16 native shell did not compile. Building with the v10 shell instead; all v16 cases and web features are still included."
+            cp AppDelegate.v10.swift Casebook/AppDelegate.swift
+            rm -rf build dist
+            bash build-ipa.sh
+          fi
+          test -f dist/Casebook-v17-unsigned.ipa
+
+      - name: Upload IPA for signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: Casebook-v17-unsigned
+          path: ios-build/dist/Casebook-v17-unsigned.ipa
+          if-no-files-found: error

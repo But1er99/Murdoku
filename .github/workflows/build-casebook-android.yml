@@ -14,7 +14,7 @@ jobs:
         with:
           lfs: true
 
-      - name: Reassemble the app files and apply the v16 update
+      - name: Reassemble the app files and apply the v17 update
         shell: bash
         run: |
           set -uo pipefail
@@ -37,13 +37,13 @@ jobs:
           unzip -q CasebookKit.zip -d kit || fail "CasebookKit.zip could not be unpacked."
           [ -f kit/Web.zip ] || fail "Web.zip is missing inside the original app files."
 
-          for i in 1 2; do
-            f=$(locate "Casebook-v16-Part-${i}.zip")
-            [ -n "$f" ] || fail "Casebook-v16-Part-${i}.zip was not found in the repository."
+          for i in 1 2 3 4; do
+            f=$(locate "Casebook-v17-Part-${i}.zip")
+            [ -n "$f" ] || fail "Casebook-v17-Part-${i}.zip was not found in the repository. Upload all four Casebook-v17-Part ZIPs."
             echo "$(sha256sum "$f")"
             unzip -oq "$f" -d v16 || fail "$f could not be unpacked (is it a real ZIP and not a Git LFS pointer?)."
           done
-          [ -f v16/i18n-de.js ] || echo "::warning title=Casebook Android build::The Casebook-v16 Part ZIPs look older than 16.4 (no German files). The APK will be built from them anyway."
+          [ -f v16/i18n-de.js ] || echo "::warning title=Casebook Android build::The Casebook-v17 Part ZIPs look incomplete (no German files)."
           rm -rf v16/native v16/Development
 
           # The Android project: either the ZIP or an already unpacked folder.
@@ -82,14 +82,14 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           gradle --no-daemon --stacktrace assembleRelease
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release.apk ../dist/Casebook-v16.7.apk
+          cp app/build/outputs/apk/release/app-release.apk ../dist/Casebook-v17.0.apk
           ls -lh ../dist
 
       - name: Upload APK
         uses: actions/upload-artifact@v5
         with:
-          name: Casebook-v16.7-android
-          path: dist/Casebook-v16.7.apk
+          name: Casebook-v17.0-android
+          path: dist/Casebook-v17.0.apk
           if-no-files-found: error
 
       - name: Publish APK as a release (easy download on the phone)
@@ -97,10 +97,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          TAG=android-v16.7
+          TAG=android-v17.0
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/Casebook-v16.7.apk --clobber
+            gh release upload "$TAG" dist/Casebook-v17.0.apk --clobber
           else
-            gh release create "$TAG" dist/Casebook-v16.7.apk --title "Casebook 16.7 for Android" \
-              --notes "Open this page on your Android phone, tap Casebook-v16.7.apk, then open the download to install."
+            gh release create "$TAG" dist/Casebook-v17.0.apk --title "Casebook 17.0 for Android" \
+              --notes "Open this page on your Android phone, tap Casebook-v17.0.apk, then open the download to install."
           fi
