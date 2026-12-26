@@ -1,6 +1,15 @@
-name: Build Casebook 18.0 for iPhone
+name: Build Casebook 19.0 for iPhone
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'Casebook-19-Part-*.zip'
+      - '**/Casebook-19-Part-*.zip'
+      - '.github/workflows/build-casebook-iphone.yml'
+
+concurrency:
+  group: casebook-iphone
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -19,14 +28,14 @@ jobs:
           fail() { echo "::error title=Casebook::$1"; exit 1; }
           echo "ZIP files in the repository:"; find . -path ./.git -prune -o -type f -name '*.zip' -print | sort
           for i in $(seq 1 3); do
-            f=$(find . -path ./.git -prune -o -type f -name "Casebook-18-Part-${i}-of-3.zip" -print | head -n 1)
-            [ -n "$f" ] || fail "Casebook-18-Part-${i}-of-3.zip is missing. Upload all 3 parts."
+            f=$(find . -path ./.git -prune -o -type f -name "Casebook-19-Part-${i}-of-3.zip" -print | head -n 1)
+            [ -n "$f" ] || fail "Casebook-19-Part-${i}-of-3.zip is missing. Upload all 3 parts."
             unzip -oq "$f" -d . || fail "$f could not be unpacked (is it a real ZIP and not a Git LFS pointer?)."
           done
-          cd Casebook-18 && { shasum -a 256 -c FILES.sha256 > ../checksums.log 2>&1 || { grep -v ': OK$' ../checksums.log | head -20; fail "Some files are damaged or missing. Upload the parts again."; }; }
+          cd Casebook-19 && { shasum -a 256 -c FILES.sha256 > ../checksums.log 2>&1 || { grep -v ': OK$' ../checksums.log | head -20; fail "Some files are damaged or missing. Upload the parts again."; }; }
 
       - name: Build the unsigned iPhone app
-        working-directory: Casebook-18/ios
+        working-directory: Casebook-19/ios
         shell: bash
         run: |
           set -uo pipefail
@@ -36,11 +45,11 @@ jobs:
             rm -rf build dist
             bash build-ipa.sh
           fi
-          test -f dist/Casebook-18.0-unsigned.ipa
+          test -f dist/Casebook-19.0-unsigned.ipa
 
       - name: Upload the IPA for signing
         uses: actions/upload-artifact@v4
         with:
-          name: Casebook-18.0-iPhone-unsigned
-          path: Casebook-18/ios/dist/Casebook-18.0-unsigned.ipa
+          name: Casebook-19.0-iPhone-unsigned
+          path: Casebook-19/ios/dist/Casebook-19.0-unsigned.ipa
           if-no-files-found: error
