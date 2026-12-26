@@ -1,0 +1,46 @@
+name: Build Casebook 18.0 for iPhone
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put the Casebook parts back together
+        shell: bash
+        run: |
+          set -uo pipefail
+          fail() { echo "::error title=Casebook::$1"; exit 1; }
+          echo "ZIP files in the repository:"; find . -path ./.git -prune -o -type f -name '*.zip' -print | sort
+          for i in $(seq 1 3); do
+            f=$(find . -path ./.git -prune -o -type f -name "Casebook-18-Part-${i}-of-3.zip" -print | head -n 1)
+            [ -n "$f" ] || fail "Casebook-18-Part-${i}-of-3.zip is missing. Upload all 3 parts."
+            unzip -oq "$f" -d . || fail "$f could not be unpacked (is it a real ZIP and not a Git LFS pointer?)."
+          done
+          cd Casebook-18 && { shasum -a 256 -c FILES.sha256 > ../checksums.log 2>&1 || { grep -v ': OK$' ../checksums.log | head -20; fail "Some files are damaged or missing. Upload the parts again."; }; }
+
+      - name: Build the unsigned iPhone app
+        working-directory: Casebook-18/ios
+        shell: bash
+        run: |
+          set -uo pipefail
+          if ! bash build-ipa.sh; then
+            echo "::warning::The newer native shell did not compile. Building with the older shell instead; every case is still included."
+            cp AppDelegate.v10.swift Casebook/AppDelegate.swift
+            rm -rf build dist
+            bash build-ipa.sh
+          fi
+          test -f dist/Casebook-18.0-unsigned.ipa
+
+      - name: Upload the IPA for signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: Casebook-18.0-iPhone-unsigned
+          path: Casebook-18/ios/dist/Casebook-18.0-unsigned.ipa
+          if-no-files-found: error
